@@ -8,7 +8,7 @@ import cv2
 import json
 class GA:
     
-    population_size = 20
+    population_size = 50
     def __init__(self):
         self.chromosomes = []
     def create_population(self):
@@ -17,9 +17,21 @@ class GA:
 
     def chromosome_generator(self):
         temp = chromosome()
-        length = int(random.randint(2000,3000))
-        for i in range(length):
-            temp.genes.append(random.randint(1,env.action_space.n-1))
+        length = int(random.randint(2000,2500))
+        i = 0
+        # for i in range(length):
+        # print
+        while i<length:
+            dur = random.randint(4,7)
+            if random.random()<0.25:
+                dur = 1
+            curr_move = [random.randint(1,env.action_space.n-1)]*dur
+            # print(curr_move)
+            for j in curr_move:
+                temp.genes.append(j)
+            # print("Genes:" ,temp.genes)
+            i+=dur
+        
         # print(length)
         self.chromosomes.append(temp)
     def selection(self):
@@ -27,48 +39,76 @@ class GA:
         new_pop = []
         ranker = []
         avg = 0
+        t = 0
         for i in self.chromosomes:
             res =i.fitness_calculation()
-            ranker.append((i,res[0]))
+            ranker.append((i,res[0],res[1]))
             avg += res[0]
-            if res[1]:
-                return (i,1)
-        print(avg/self.population_size)
-        # ranker = [(i,i.fitness_calculation()) for i in self.chromosomes]
+        print("Average: ",avg/self.population_size)
         ranker = sorted(ranker,key = lambda x:-x[1])
         best = ranker[0]
-        new_pop.append(ranker[0][0])
-        new_pop.append(ranker[1][0])
-        for i in ranker:
-            pop_pool.extend([i[0]]*(i[1]//10))
-        for i in range(self.population_size-2):
-            p1 = random.choice(pop_pool)
-            p2 = random.choice(pop_pool)
-            child = p1.crossover(p2)
+        for i in range(5):
+            new_pop.append(ranker[i][0])
+#-----------------------------------Probability based selection ---------------------------------------------------
+
+        # for i in ranker:
+        #     pop_pool.extend([i[0]]*(i[1]//10))
+        # for i in range(self.population_size-5):
+        #     p1 = random.choice(pop_pool)
+        #     p2 = random.choice(pop_pool)
+        #     child = p1.crossover(p2)
+        #     child.mutation()
+        #     new_pop.append(child)
+#-----------------------------------Tournament selection ----------------------------------------------------------------
+        tournament_size = 5
+        for i in range(self.population_size-5):
+            tourn = random.sample(ranker,tournament_size)
+            p1 = max(tourn,key= lambda x:x[1])
+            tourn = random.sample(ranker,tournament_size)
+            p2 = max(tourn,key = lambda x:x[1])
+            child = p1[0].crossover(p2[0])
             child.mutation()
             new_pop.append(child)
-            
         self.chromosomes = new_pop[:]
-        return (best,0)
+        return best,best[2]
 
 
 
 class chromosome:
-    mutation_rate = 0.1
+    mutation_rate = 0.01
     def __init__(self):
         self.genes = []
     
     def fitness_calculation(self):
         state,info = env.reset()
         fitness = 0
+        # print(self.genes)
+        window_size = 30
+        # same_place_error = 0
+        window = []
+        stag = 0
+        # ma = 10000
+        
         for i in self.genes:
             state,reward,terminated,truncated,info = env.step(i)
+            if len(window)<window_size:
+                window.append(info["progress"])
+            else:
+                if window[-1] - window[0]<3:
+                    stag += 5
+                window = window[1:]+[info["progress"]]
+                
+            
             fitness = max(fitness,info["progress"])
+            
+            
             if terminated or truncated:
-                fitness -=5 if terminated else 0
+                fitness *=0.5 if terminated else 1
                 break
-        
-        return fitness,info["flag_get"]
+        # print(window)
+        fitness += 1000 if info["flag_get"] else 0
+        fitness -= stag
+        return int(fitness),info["flag_get"]
     def mutation(self):
         for i in range(len(self.genes)):
             c = random.random()
@@ -82,7 +122,7 @@ class chromosome:
         child.genes = self.genes[:ind] + c2.genes[ind:]
         return child
 
-env = gym_super_mario_bros.make("SuperMarioBros-1-1-v0")
+env = gym_super_mario_bros.make("SuperMarioBros-1-2-v0")
 env = JoypadSpace(env, SIMPLE_MOVEMENT)
 def save(ga,j):
     pop = [i.genes for i in ga.chromosomes]
@@ -113,7 +153,7 @@ cur = time.perf_counter()
 while 1:
     
     curr = ga.selection()
-    print(len(ga.chromosomes))
+    # print(len(ga.chromosomes))
 #     state, info = env.reset()
 #     for i in curr[0][0].genes:
 # # Random Mario action
@@ -140,7 +180,7 @@ while 1:
 #             break
     print("Generation: ",ind,curr[0][1],curr[1])
     generation_data(f"Generation: {ind}  Fitness: {curr[0][1]}  Win: {True if curr[1] else False} \n")
-    print(f"{time.perf_counter()-cur:.2f}")
+    print(f"Time taken: {time.perf_counter()-cur:.2f}")
     cur = time.perf_counter()
     ind +=1
     save(ga,ind)
@@ -150,4 +190,5 @@ while 1:
 env.close()
 
     
+
 

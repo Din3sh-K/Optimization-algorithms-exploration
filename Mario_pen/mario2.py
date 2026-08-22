@@ -35,7 +35,7 @@ class GA:
         # print(length)
         self.chromosomes.append(temp)
     def selection(self):
-        # pop_pool = []
+        pop_pool = []
         new_pop = []
         ranker = []
         avg = 0
@@ -51,24 +51,24 @@ class GA:
             new_pop.append(ranker[i][0])
 #-----------------------------------Probability based selection ---------------------------------------------------
 
-        # for i in ranker:
-        #     pop_pool.extend([i[0]]*(i[1]//10))
-        # for i in range(self.population_size-5):
-        #     p1 = random.choice(pop_pool)
-        #     p2 = random.choice(pop_pool)
-        #     child = p1.crossover(p2)
-        #     child.mutation()
-        #     new_pop.append(child)
-#-----------------------------------Tournament selection ----------------------------------------------------------------
-        tournament_size = 5
+        for i in ranker:
+            pop_pool.extend([i[0]]*(i[1]//10))
         for i in range(self.population_size-5):
-            tourn = random.sample(ranker,tournament_size)
-            p1 = max(tourn,key= lambda x:x[1])
-            tourn = random.sample(ranker,tournament_size)
-            p2 = max(tourn,key = lambda x:x[1])
-            child = p1[0].crossover(p2[0])
+            p1 = random.choice(pop_pool)
+            p2 = random.choice(pop_pool)
+            child = p1.crossover(p2)
             child.mutation()
             new_pop.append(child)
+#-----------------------------------Tournament selection ----------------------------------------------------------------
+        # tournament_size = 5
+        # for i in range(self.population_size-5):
+        #     tourn = random.sample(ranker,tournament_size)
+        #     p1 = max(tourn,key= lambda x:x[1])
+        #     tourn = random.sample(ranker,tournament_size)
+        #     p2 = max(tourn,key = lambda x:x[1])
+        #     child = p1[0].crossover(p2[0])
+        #     child.mutation()
+        #     new_pop.append(child)
         self.chromosomes = new_pop[:]
         return best,best[2]
 
