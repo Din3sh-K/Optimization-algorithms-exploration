@@ -1,0 +1,4 @@
+gym-super-mario-bros
+gymnasium
+nes-py
+opencv-python
