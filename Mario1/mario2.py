@@ -75,7 +75,7 @@ class GA:
 
 
 class chromosome:
-    mutation_rate = 0.01
+    mutation_rate = 0.2
     def __init__(self):
         self.genes = []
     

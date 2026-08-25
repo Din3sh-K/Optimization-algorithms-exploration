@@ -39,14 +39,18 @@ class GA:
         new_pop = []
         ranker = []
         avg = 0
+        t = 0
         for i in self.chromosomes:
             res =i.fitness_calculation()
             ranker.append((i,res[0]))
             avg += res[0]
+            if res[1]:
+                t = 1
         print("Average: ",avg/self.population_size)
         # ranker = [(i,i.fitness_calculation()) for i in self.chromosomes]
         ranker = sorted(ranker,key = lambda x:-x[1])
         best = ranker[0]
+
         for i in range(5):
             new_pop.append(ranker[i][0])
         
@@ -60,12 +64,12 @@ class GA:
             new_pop.append(child)
             
         self.chromosomes = new_pop[:]
-        return (best,0)
+        return (best,t)
 
 
 
 class chromosome:
-    mutation_rate = 0.05
+    mutation_rate = 0.01
     def __init__(self):
         self.genes = []
     
@@ -97,8 +101,6 @@ class chromosome:
                 break
         # print(window)
         fitness -= stag
-        fitness += info["coins"]*50
-        fitness += 50 if info["status"] == "big" else 0
         fitness += 1000 if info["flag_get"] else 0
         return int(fitness),info["flag_get"]
     def mutation(self):
@@ -142,7 +144,7 @@ except FileNotFoundError:
     ind = 0
 
 cur = time.perf_counter()
-for i in range(100):
+while 1:
     
     curr = ga.selection()
     # print(len(ga.chromosomes))
@@ -177,7 +179,8 @@ for i in range(100):
     ind +=1
     save(ga,ind)
     
-    
+    if curr[1]:
+        break
 env.close()
 
     
