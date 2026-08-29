@@ -1,16 +1,87 @@
 
 import random
 length = 2
-pheremone = {"B":4,"C":2}
-distance = {"B":2,"C":4}
-choices = ['B','C']
+
+distance = [
+    [0,  12, 10, 19,  8, 14, 20, 16],
+    [12, 0,  7,  8, 15, 11, 18, 13],
+    [10, 7,  0,  6, 12,  9, 17, 14],
+    [19, 8,  6,  0, 10, 13, 15, 11],
+    [8,  15, 12, 10, 0,  7,  9, 14],
+    [14, 11, 9,  13, 7,  0,  8, 10],
+    [20, 18, 17, 15, 9,  8,  0,  6],
+    [16, 13, 14, 11, 14, 10, 6,  0]
+]
+pheromone = [[0 if i==j else 1 for j in range(len(distance[0])) ]for i in range(len(distance))]
+
+adj = [[] for i in range(len(distance))]
+for i in range(len(distance)):
+    adj[i] = []
+    for j in range(len(distance[0])):
+        if distance[i][j] !=0:
+            adj[i].append(j)
+
+choices = [i for i in range(len(distance))]
 evaporation_rate = 0.2
 def attract(p,d):
     return p/d
-atractiveness = {}
-def calculate_attractiveness():
-    for i in choices:
-        atractiveness[i] = (attract(pheremone[i],distance[i]))
+# atractiveness = {}
+def calculate_attractiveness(i,visited):
+    attr = [0]*len(distance[0])
+    for j in adj[i]:
+
+        attr[j] = (pheromone[i][j]/distance[i][j] if j not in visited else 0)
+    return attr
+def prob(i,visited):
+    probs = [0]*len(distance[0])
+    attr = calculate_attractiveness(i,visited)
+    for j in range(len(attr)):
+        probs[j] = 0 if attr[j] == 0 else (attr[j]/sum(attr))
+    return probs
+
+#print(prob(0,[]))
+# visited = []
+GB = None
+for i in range(10):
+    deposit = [[0]*len(pheromone[0]) for i in range(len(pheromone))]
+    curr_best = None
+    for i in range(100):
+        path = [0]
+        visited = set()
+        visited.add(0)
+        curr = 0
+        dist = 0
+        while 1:
+            weights = prob(curr,visited)
+            if sum(weights) ==0:
+                break
+            next = random.choices(choices,weights,k = 1)[0]
+            dist += distance[curr][next]
+            path.append(next)
+            visited.add(next)
+            curr = next
+        dist += distance[path[-1]][0]
+        path.append(0)
+        for i in range(1,len(path)):
+            deposit[path[i-1]][path[i]] += ((1/dist))
+        if not curr_best or curr_best[1]>dist:
+            curr_best = (path,dist)
+    if not GB or GB[1] > curr_best[1]:
+        GB = curr_best
+    for i in range(len(pheromone)):
+        for j in range(len(pheromone[0])):
+            pheromone[i][j] = ((pheromone[i][j]*(1-evaporation_rate)) + deposit[i][j])
+    
+    print("Global Best Path : ",GB[0])
+    print("Global Best dist : ",GB[1])
+    print("Curr best path : ",curr_best[0])
+    print("Curr best dist : ",curr_best[1])
+
+    # for i in pheromone:
+    #     print(*i)
+    print("="*40)
+
+'''
 prob = {}
 def calculate_probability():
     for i in choices:
@@ -23,11 +94,12 @@ for j in range(50):
     for i in range(100):
         count[random.choices(choices,weights=prob.values(),k=1)[0]] +=1
     for i in choices:
-        pheremone[i] = ((pheremone[i]*(1-evaporation_rate))+(count[i]*(1/distance[i])))
+        pheromone[i] = ((pheromone[i]*(1-evaporation_rate))+(count[i]*(1/distance[i])))
     
     print("Iteration :",j)
     print("COUNT : ",count)
-    print("Pheromone :",pheremone)
+    print("Pheromone :",pheromone)
     print('-'*50)
 
 
+'''
