@@ -1,4 +1,5 @@
-gym-super-mario-bros
-gymnasium
-nes-py
-opencv-python
+gym_super_mario_bros==9.1.0
+nes_py==9.0.1
+gymnasium==1.3.0
+opencv-python==4.12.0.88
+numpy==2.2.6
