@@ -1,7 +1,8 @@
 
 import random
 length = 2
-
+alpha = 2
+beta = 1
 distance = [
     [0,  12, 10, 19,  8, 14, 20, 16],
     [12, 0,  7,  8, 15, 11, 18, 13],
@@ -30,7 +31,7 @@ def calculate_attractiveness(i,visited):
     attr = [0]*len(distance[0])
     for j in adj[i]:
 
-        attr[j] = (pheromone[i][j]/distance[i][j] if j not in visited else 0)
+        attr[j] = (pheromone[i][j]**alpha/distance[i][j]**beta if j not in visited else 0)
     return attr
 def prob(i,visited):
     probs = [0]*len(distance[0])
@@ -64,6 +65,7 @@ for i in range(10):
         path.append(0)
         for i in range(1,len(path)):
             deposit[path[i-1]][path[i]] += ((1/dist))
+            deposit[path[i]][path[i-1]] += ((1/dist))
         if not curr_best or curr_best[1]>dist:
             curr_best = (path,dist)
     if not GB or GB[1] > curr_best[1]:
@@ -71,16 +73,38 @@ for i in range(10):
     for i in range(len(pheromone)):
         for j in range(len(pheromone[0])):
             pheromone[i][j] = ((pheromone[i][j]*(1-evaporation_rate)) + deposit[i][j])
-    
-    print("Global Best Path : ",GB[0])
+            # pheromone[j][i] = ((pheromone[j][i]*(1-evaporation_rate)) + deposit[j][i])
+    # print("Global Best Path : ",GB[0])
     print("Global Best dist : ",GB[1])
-    print("Curr best path : ",curr_best[0])
+    # print("Curr best path : ",curr_best[0])
     print("Curr best dist : ",curr_best[1])
-
+    print("BEST Path : ",GB[0])
     # for i in pheromone:
     #     print(*i)
     print("="*40)
+import itertools
 
+def brute_force_tsp(distance):
+    cities = list(range(1, len(distance)))
+
+    best_path = None
+    best_dist = float('inf')
+
+    for perm in itertools.permutations(cities):
+        path = [0] + list(perm) + [0]
+
+        dist = 0
+        for i in range(len(path) - 1):
+            dist += distance[path[i]][path[i + 1]]
+
+        if dist < best_dist:
+            best_dist = dist
+            best_path = path
+
+    return best_path, best_dist
+BF = brute_force_tsp(distance)
+print("Brute force BEST Path: ",BF[0])
+print("Brute force BEST Cost: ",BF[1])
 '''
 prob = {}
 def calculate_probability():
