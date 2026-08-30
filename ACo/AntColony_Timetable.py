@@ -1,3 +1,4 @@
+import random
 #========================================INPUTS=======================================
 days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 
@@ -47,3 +48,26 @@ courses = {
     }
 }
 #===========================================Structure======================================================
+pheromone = [[1]*len(courses) for i in range(len(periods)*len(days))]
+
+class Ant:
+    def __init__(self):
+        self.session = [[""]for i in range(len(days)*len(periods))]
+    def create_session(self):
+        temp = {}
+        for i,j in courses.items():
+            temp[i] = j["sessions_per_week"]
+        for i in range(len(days)*len(periods)):
+            if not temp:
+                self.session[i] = "Free"
+                continue
+            choice = random.choice(list(temp.keys()))
+            self.session[i] = choice
+            temp[choice] -= 1
+            if temp[choice] == 0:
+                del temp[choice]
+            
+        print(temp,self.session)
+ant = Ant()
+ant.create_session() 
+    
