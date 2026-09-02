@@ -31,7 +31,7 @@ class Antcolony:
                 x2,y2 = self.deliveries[j].coordinates
                 dist = ((x1-x2)**2 + (y1-y2)**2)**0.5
                 self.distance[i][j] = dist
-    def calculate_probability(self,vp,visited):
+    def calculate_probability(self,vp,visited,weights,dist):
         scores = []
         chce = []
         for i in range(len(self.vehicles)):
@@ -39,18 +39,13 @@ class Antcolony:
             for j in range(len(self.deliveries)):
                 if j in visited:
                     continue
-                score = self.pheromone[i][curr][j]**self.alpha
+                tau = self.pheromone[i][curr][j]
+                eta = self.distance[curr][j] + max(0,weights[i]+self.deliveries[j].weight - self.vehicles[i].weight)*15 + max(0,dist[i] + self.distance[curr][j] - self.deliveries[j].deadline )*15
+                score = tau**self.alpha/eta**self.beta
                 chce.append((i,j))
                 scores.append(score)
         return random.choices(chce,weights=scores,k = 1)[0]
-        # valid_pheromes = []
-        # for j in range(len(self.deliveries)):
-        #     if j not in visited:
-        #         valid_pheromes.append((j,self.pheromone[veh_ind][i][j]))  
-        #         total += self.pheromone[veh_ind][i][j]
-        # for id,j in valid_pheromes:
-        #     probs[id] = (j/total)
-        # return probs
+      
     def intialise_pheromone(self):
         self.pheromone = [[[1 for k in range(len(self.deliveries))]for j in range(len(self.deliveries))]for i in range(len(self.vehicles))]
     def Generate(self):
@@ -73,7 +68,7 @@ class Antcolony:
                 dist = [0]*len(self.vehicles)
                 penalty = [0]*len(self.vehicles)
                 while len(visited) != len(self.deliveries):
-                    veh_id,nxt = self.calculate_probability(vp,visited)
+                    veh_id,nxt = self.calculate_probability(vp,visited,weights,dist)
                     curr = vp[veh_id][-1]
                     # prob = self.calculate_probability(veh_id,curr,visited)
                     # nxt = random.choices([i for i in range(len(self.deliveries))],weights=prob,k=1)[0]
@@ -84,10 +79,6 @@ class Antcolony:
                     weights[veh_id] += self.deliveries[nxt].weight
 
                     penalty[veh_id] += max(0,dist[veh_id] - self.deliveries[nxt].deadline) 
-                # weight = 0
-                # for vid in range(len(self.vehicles)):
-                #     weight +=max(0, weights[vid] - self.vehicles[vid]["weight"] )
-                # print(vp)
                 total_cost = 0
                 for vid in range(len(self.vehicles)):
                     
@@ -98,13 +89,14 @@ class Antcolony:
                         pr = vp[vid][node-1]
                         cu = vp[vid][node]
                         # print(pr,cu)
-                        dispatch[vid][pr][cu] += 0 if cost == 0 else (1/cost)
+                        dispatch[vid][pr][cu] = 0 if cost == 0 else (1/cost)
                     total_cost+=cost
                 
                 if not curr_best or curr_best[1] > total_cost:
                     curr_best = (vp,total_cost,sum(dist),dispatch)
             if not Global_best or Global_best[1]>curr_best[1]:
                 Global_best = curr_best 
+            #Pheromone updation
             for vid in range(len(self.vehicles)):
                 for r in range(len(self.deliveries)):
                     for c in range(len(self.deliveries)):
@@ -188,9 +180,10 @@ ACO.vehicles.append(
 ACO.vehicles.append(
     Vehicle(2, "V3", 30)
 )
-start = time.s
+start = time.strftime
 ACO.calculate_distance()
 ACO.intialise_pheromone()
 ACO.Generate()
+# print(time.strftime - start)
 # for i in ACO.distance:
 #     print(*i)
