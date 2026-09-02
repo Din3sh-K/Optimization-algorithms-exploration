@@ -89,7 +89,7 @@ class Antcolony:
                         pr = vp[vid][node-1]
                         cu = vp[vid][node]
                         # print(pr,cu)
-                        dispatch[vid][pr][cu] = 0 if cost == 0 else (1/cost)
+                        dispatch[vid][pr][cu] += 0 if cost == 0 else (1/cost)
                     total_cost+=cost
                 
                 if not curr_best or curr_best[1] > total_cost:
@@ -100,7 +100,7 @@ class Antcolony:
             for vid in range(len(self.vehicles)):
                 for r in range(len(self.deliveries)):
                     for c in range(len(self.deliveries)):
-                        self.pheromone[vid][r][c] = ((self.pheromone[vid][r][c]*(1-self.evaporation_rate)) + (Global_best[3][vid][r][c]) )
+                        self.pheromone[vid][r][c] = ((self.pheromone[vid][r][c]*(1-self.evaporation_rate)) + (curr_best[3][vid][r][c]) )
             
             costs.append(Global_best[1])
             # print("Iteration ",_,"complete")
@@ -180,10 +180,10 @@ ACO.vehicles.append(
 ACO.vehicles.append(
     Vehicle(2, "V3", 30)
 )
-start = time.strftime
+start = time.perf_counter()
 ACO.calculate_distance()
 ACO.intialise_pheromone()
 ACO.Generate()
-# print(time.strftime - start)
+print(time.perf_counter() - start)
 # for i in ACO.distance:
 #     print(*i)

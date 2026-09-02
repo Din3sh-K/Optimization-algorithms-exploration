@@ -5,3 +5,4 @@ venv/
 .env
 summa.py
 test.py
+ACo/AI_Gen.py
