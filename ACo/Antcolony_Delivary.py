@@ -1,179 +1,196 @@
-locations = {
-    0: ("Warehouse", 13.0827, 80.2707),
-
-    1: ("Anna Nagar", 13.0850, 80.2101),
-    2: ("Ambattur", 13.1143, 80.1548),
-    3: ("Avadi", 13.1067, 80.0968),
-    4: ("Porur", 13.0358, 80.1560),
-    5: ("Guindy", 13.0067, 80.2206),
-    6: ("T Nagar", 13.0418, 80.2341),
-    7: ("Velachery", 12.9815, 80.2180),
-    8: ("Tambaram", 12.9249, 80.1000),
-    9: ("Adyar", 13.0012, 80.2565),
-
-    10: ("Mylapore", 13.0339, 80.2676),
-    11: ("Nungambakkam", 13.0569, 80.2425),
-    12: ("Egmore", 13.0732, 80.2609),
-    13: ("Royapettah", 13.0520, 80.2630),
-    14: ("Perambur", 13.1162, 80.2330),
-    15: ("Poonamallee", 13.0487, 80.1105),
-    16: ("Chromepet", 12.9516, 80.1462),
-    17: ("Sholinganallur", 12.9010, 80.2279),
-    18: ("Thoraipakkam", 12.9411, 80.2367),
-    19: ("Madipakkam", 12.9626, 80.1986)
-}
-start = 1
-goal = 19
-def attract(p,d):
-    return p/d
-# atractiveness = {}
-def calculate_attractiveness(i,visited):
-    attr = [0]*len(distance[0])
-    for j in adj[i]:
-
-        attr[j] = (pheromone[i][j]**alpha/distance[i][j]**beta if j not in visited else 0)
-    return attr
-def prob(i,visited):
-    probs = [0]*len(distance[0])
-    attr = calculate_attractiveness(i,visited)
-    for j in range(len(attr)):
-        probs[j] = 0 if attr[j] == 0 else (attr[j]/sum(attr))
-    return probs
-def calc_dist(x1,x2,y1,y2):
-    return ((x1-x2)**2 + (y1-y2)**2)**0.5
-
-# MAIN
 import random
-length = 2
-alpha = 1
-beta = 3
-distance = [[0]*len(locations) for i in range(len(locations))]
-for i in range(len(locations)):
-    for j in range(len(locations)):
-        distance[i][j] = calc_dist(locations[i][1],locations[j][1],locations[i][2],locations[j][2])
+import matplotlib.pyplot as plt
+import time
+class Delivery:
+    def __init__(self,id,location,coordinates,deadline,weight):
+        self.id = id
+        self.location = location
+        self.coordinates = coordinates
+        self.deadline = deadline
+        self.weight = weight
 
-pheromone = [[0 if i==j else 1 for j in range(len(distance[0])) ]for i in range(len(distance))]
+class Vehicle:
+    def __init__(self,id,name,weight):
+        self.id = id
+        self.name = name
+        self.weight = weight
+class Antcolony:
+    def __init__(self):
+        self.deliveries = []
+        self.vehicles = []
+        self.alpha = 1
+        self.beta = 2
+        self.evaporation_rate = 0.2
+        self.pheromone = None
+        self.distance = None
+    def calculate_distance(self):
+        self.distance =  [[0 for i in range(len(self.deliveries))] for j in range(len(self.deliveries))]
+        for i in range(len(self.deliveries)):
+            for j in range(len(self.deliveries)):
+                x1,y1 = self.deliveries[i].coordinates
+                x2,y2 = self.deliveries[j].coordinates
+                dist = ((x1-x2)**2 + (y1-y2)**2)**0.5
+                self.distance[i][j] = dist
+    def calculate_probability(self,vp,visited):
+        scores = []
+        chce = []
+        for i in range(len(self.vehicles)):
+            curr = vp[i][-1]
+            for j in range(len(self.deliveries)):
+                if j in visited:
+                    continue
+                score = self.pheromone[i][curr][j]**self.alpha
+                chce.append((i,j))
+                scores.append(score)
+        return random.choices(chce,weights=scores,k = 1)[0]
+        # valid_pheromes = []
+        # for j in range(len(self.deliveries)):
+        #     if j not in visited:
+        #         valid_pheromes.append((j,self.pheromone[veh_ind][i][j]))  
+        #         total += self.pheromone[veh_ind][i][j]
+        # for id,j in valid_pheromes:
+        #     probs[id] = (j/total)
+        # return probs
+    def intialise_pheromone(self):
+        self.pheromone = [[[1 for k in range(len(self.deliveries))]for j in range(len(self.deliveries))]for i in range(len(self.vehicles))]
+    def Generate(self):
+        Global_best = None
+        costs= []
+        for _ in range(500):
+            curr_best = None
+            dispatch = [[[0 for i in range(len(self.deliveries))] for j in range(len(self.deliveries))]for _ in range(len(self.vehicles))]
+            curr_best = None
+            for i in range(100):
+                visited = set()
+                path = [0]
+                
+                visited.add(0)
+                curr = 0
+                dist = 0
+                penalty = 0
+                vp = [[0] for i in range(len(self.vehicles))]
+                weights = [0]*len(self.vehicles)
+                dist = [0]*len(self.vehicles)
+                penalty = [0]*len(self.vehicles)
+                while len(visited) != len(self.deliveries):
+                    veh_id,nxt = self.calculate_probability(vp,visited)
+                    curr = vp[veh_id][-1]
+                    # prob = self.calculate_probability(veh_id,curr,visited)
+                    # nxt = random.choices([i for i in range(len(self.deliveries))],weights=prob,k=1)[0]
+                    visited.add(nxt)
+                    vp[veh_id].append(nxt)
+                    # print(vp[j])
+                    dist[veh_id] += self.distance[curr][nxt]
+                    weights[veh_id] += self.deliveries[nxt].weight
 
-adj = {
-    0: [1, 11, 12, 14],              # Warehouse
-
-    1: [0, 2, 11, 14],               # Anna Nagar
-    2: [1, 3, 14, 15],               # Ambattur
-    3: [2, 15],                       # Avadi
-
-    4: [5, 15, 16],                  # Porur
-    5: [4, 6, 7, 9],                 # Guindy
-    6: [5, 7, 11, 13],               # T Nagar
-    7: [5, 6, 9, 16, 18, 19],        # Velachery
-
-    8: [16, 17],                     # Tambaram
-    9: [5, 7, 10, 13],               # Adyar
-    10: [9, 12, 13],                 # Mylapore
-
-    11: [0, 1, 6, 12, 13],           # Nungambakkam
-    12: [0, 10, 11, 13, 14],         # Egmore
-    13: [6, 9, 10, 11, 12],           # Royapettah
-
-    14: [0, 1, 2, 12],               # Perambur
-    15: [2, 3, 4],                   # Poonamallee
-    16: [4, 7, 8, 18],               # Chromepet
-
-    17: [8, 18],                     # Sholinganallur
-    18: [7, 16, 17, 19],             # Thoraipakkam
-    19: [7, 18]                      # Madipakkam
-}
-
-choices = [i for i in range(len(distance))]
-evaporation_rate = 0.2
-
-#print(prob(0,[]))
-# visited = []
-GB = None
-for i in range(100):
-    deposit = [[0]*len(pheromone[0]) for i in range(len(pheromone))]
-    curr_best = None
-    for i in range(100):
+                    penalty[veh_id] += max(0,dist[veh_id] - self.deliveries[nxt].deadline) 
+                # weight = 0
+                # for vid in range(len(self.vehicles)):
+                #     weight +=max(0, weights[vid] - self.vehicles[vid]["weight"] )
+                # print(vp)
+                total_cost = 0
+                for vid in range(len(self.vehicles)):
+                    
+                    dist[vid] += self.distance[vp[vid][-1]][0]
+                    vp[vid].append(0)
+                    cost = dist[vid] + max(weights[vid]-self.vehicles[vid].weight,0)*15 + penalty[vid]*15
+                    for node in range(1,len(vp[vid])):
+                        pr = vp[vid][node-1]
+                        cu = vp[vid][node]
+                        # print(pr,cu)
+                        dispatch[vid][pr][cu] += 0 if cost == 0 else (1/cost)
+                    total_cost+=cost
+                
+                if not curr_best or curr_best[1] > total_cost:
+                    curr_best = (vp,total_cost,sum(dist),dispatch)
+            if not Global_best or Global_best[1]>curr_best[1]:
+                Global_best = curr_best 
+            for vid in range(len(self.vehicles)):
+                for r in range(len(self.deliveries)):
+                    for c in range(len(self.deliveries)):
+                        self.pheromone[vid][r][c] = ((self.pheromone[vid][r][c]*(1-self.evaporation_rate)) + (Global_best[3][vid][r][c]) )
+            
+            costs.append(Global_best[1])
+            # print("Iteration ",_,"complete")
+        print("Gloabal Best Cost : ",Global_best[1])
+        print("Global Best Dist :",Global_best[2])
+        for i in range(len(Global_best[0])):
+            print("Vehicle no :",i,"path :","->".join([self.deliveries[j].location for j in Global_best[0][i]]))
+        # plt.plot(costs)
+        # plt.show()
         
-        path = [start]
-        visited = set()
-        visited.add(start)
-        curr = start
-        dist = 0
-        while 1:
-            weights = prob(curr,visited)
-            if sum(weights) ==0 or curr == goal:
-                break
-            next = random.choices(choices,weights,k = 1)[0]
-            dist += distance[curr][next]
-            path.append(next)
-            visited.add(next)
-            curr = next
-        # dist += distance[path[-1]][0]
-        # path.append(0)
-        for i in range(1,len(path)):
-            deposit[path[i-1]][path[i]] += ((1/dist))
-            deposit[path[i]][path[i-1]] += ((1/dist))
-        if not curr_best or curr_best[1]>dist:
-            curr_best = (path,dist)
-    if not GB or GB[1] > curr_best[1]:
-        GB = curr_best
-    for i in range(len(pheromone)):
-        for j in range(len(pheromone[0])):
-            pheromone[i][j] = ((pheromone[i][j]*(1-evaporation_rate)) + deposit[i][j])
-            # pheromone[j][i] = ((pheromone[j][i]*(1-evaporation_rate)) + deposit[j][i])
-    print("BEST Path : ",*[locations[i][0] for i in GB[0]])
-    
-    # # print("Curr best path : ",curr_best[0])
-    # print("Curr best dist : ",curr_best[1])
-    
-    # # for i in pheromone:
-    # #     print(*i)
-    print("="*40)
-import itertools
+ACO = Antcolony()
+ACO.deliveries.append(
+    Delivery(0, "Warehouse", (50, 50), 0, 5)
+)
 
-def brute_force_tsp(distance):
-    cities = list(range(1, len(distance)))
+ACO.deliveries.append(
+    Delivery(1, "Avadi", (20, 75), 203.6, 5)
+)
 
-    best_path = None
-    best_dist = float('inf')
+ACO.deliveries.append(
+    Delivery(2, "Adyar", (65, 20), 63.4, 10)
+)
 
-    for perm in itertools.permutations(cities):
-        path = [0] + list(perm) + [0]
+ACO.deliveries.append(
+    Delivery(3, "Ambattur", (25, 65), 188.5, 10)
+)
 
-        dist = 0
-        for i in range(len(path) - 1):
-            dist += distance[path[i]][path[i + 1]]
+ACO.deliveries.append(
+    Delivery(4, "Velachery", (60, 30), 44.6, 10)
+)
 
-        if dist < best_dist:
-            best_dist = dist
-            best_path = path
+ACO.deliveries.append(
+    Delivery(5, "Porur", (30, 55), 163.8, 10)
+)
 
-    return best_path, best_dist
-print("Global Best dist : ",GB[1])
-print("BEST Path : ",*[locations[i][0] for i in GB[0]])
-# BF = brute_force_tsp(distance)
-# print("Brute force BEST Cost: ",BF[1])
-# print("Brute force BEST Path: ",*[locations[i][0] for i in BF[0]])
+ACO.deliveries.append(
+    Delivery(6, "Mylapore", (58, 25), 51.8, 15)
+)
 
-'''
-prob = {}
-def calculate_probability():
-    for i in choices:
-        prob[i] = (atractiveness[i]/sum(atractiveness.values()))
-for j in range(50):
-    count = {'B':0,'C':0}
+ACO.deliveries.append(
+    Delivery(7, "Tambaram", (55, 10), 94.3, 10)
+)
 
-    calculate_attractiveness()
-    calculate_probability()
-    for i in range(100):
-        count[random.choices(choices,weights=prob.values(),k=1)[0]] +=1
-    for i in choices:
-        pheromone[i] = ((pheromone[i]*(1-evaporation_rate))+(count[i]*(1/distance[i])))
-    
-    print("Iteration :",j)
-    print("COUNT : ",count)
-    print("Pheromone :",pheromone)
-    print('-'*50)
+ACO.deliveries.append(
+    Delivery(8, "Anna Nagar", (35, 60), 173.4, 5)
+)
+
+ACO.deliveries.append(
+    Delivery(9, "Guindy", (52, 35), 31.8, 5)
+)
+
+ACO.deliveries.append(
+    Delivery(10, "Poonamallee", (15, 60), 224.9, 15)
+)
+
+ACO.deliveries.append(
+    Delivery(11, "Nungambakkam", (42, 45), 12.7, 10)
+)
+
+ACO.deliveries.append(
+    Delivery(12, "Sholinganallur", (70, 15), 73.0, 15)
+)
 
 
-'''
+# ============================================================
+# ADD VEHICLES
+# ============================================================
+
+ACO.vehicles.append(
+    Vehicle(0, "V1", 40)
+)
+
+ACO.vehicles.append(
+    Vehicle(1, "V2", 50)
+)
+
+ACO.vehicles.append(
+    Vehicle(2, "V3", 30)
+)
+start = time.s
+ACO.calculate_distance()
+ACO.intialise_pheromone()
+ACO.Generate()
+# for i in ACO.distance:
+#     print(*i)
