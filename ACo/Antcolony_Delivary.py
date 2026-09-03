@@ -40,8 +40,12 @@ class Antcolony:
                 if j in visited:
                     continue
                 tau = self.pheromone[i][curr][j]
-                eta = self.distance[curr][j] + max(0,weights[i]+self.deliveries[j].weight - self.vehicles[i].weight)*15 + max(0,dist[i] + self.distance[curr][j] - self.deliveries[j].deadline )*15
-                score = tau**self.alpha/eta**self.beta
+                distance_heur = 1/(self.distance[curr][j])
+                weights_heur = 1/(1+max(0,weights[i]+self.deliveries[j].weight - self.vehicles[i].weight))
+                deadline_heur = 1/(1+max(0,dist[i] + self.distance[curr][j] - self.deliveries[j].deadline ))
+                # eta = self.distance[curr][j] + max(0,weights[i]+self.deliveries[j].weight - self.vehicles[i].weight)*15 + max(0,dist[i] + self.distance[curr][j] - self.deliveries[j].deadline )*15
+                eta = distance_heur * weights_heur * deadline_heur
+                score = (tau**self.alpha)*(eta**self.beta)
                 chce.append((i,j))
                 scores.append(score)
         return random.choices(chce,weights=scores,k = 1)[0]
@@ -53,12 +57,12 @@ class Antcolony:
         costs= []
         for _ in range(500):
             curr_best = None
-            dispatch = [[[0 for i in range(len(self.deliveries))] for j in range(len(self.deliveries))]for _ in range(len(self.vehicles))]
+            
             curr_best = None
             for i in range(100):
                 visited = set()
                 path = [0]
-                
+                dispatch = [[[0 for i in range(len(self.deliveries))] for j in range(len(self.deliveries))]for _ in range(len(self.vehicles))]
                 visited.add(0)
                 curr = 0
                 dist = 0
@@ -84,12 +88,12 @@ class Antcolony:
                     
                     dist[vid] += self.distance[vp[vid][-1]][0]
                     vp[vid].append(0)
-                    cost = dist[vid] + max(weights[vid]-self.vehicles[vid].weight,0)*15 + penalty[vid]*15
+                    cost = dist[vid] + (max(weights[vid]-self.vehicles[vid].weight,0)**2)*15 + (penalty[vid]**2)*15
                     for node in range(1,len(vp[vid])):
                         pr = vp[vid][node-1]
                         cu = vp[vid][node]
                         # print(pr,cu)
-                        dispatch[vid][pr][cu] += 0 if cost == 0 else (1/cost)
+                        dispatch[vid][pr][cu] = 0 if cost == 0 else (1/cost)
                     total_cost+=cost
                 
                 if not curr_best or curr_best[1] > total_cost:
@@ -100,7 +104,7 @@ class Antcolony:
             for vid in range(len(self.vehicles)):
                 for r in range(len(self.deliveries)):
                     for c in range(len(self.deliveries)):
-                        self.pheromone[vid][r][c] = ((self.pheromone[vid][r][c]*(1-self.evaporation_rate)) + (curr_best[3][vid][r][c]) )
+                        self.pheromone[vid][r][c] = ((self.pheromone[vid][r][c]*(1-self.evaporation_rate)) + (Global_best[3][vid][r][c]) )
             
             costs.append(Global_best[1])
             # print("Iteration ",_,"complete")
@@ -180,10 +184,13 @@ ACO.vehicles.append(
 ACO.vehicles.append(
     Vehicle(2, "V3", 30)
 )
-start = time.perf_counter()
 ACO.calculate_distance()
-ACO.intialise_pheromone()
-ACO.Generate()
-print(time.perf_counter() - start)
+
+for i in range(10):
+    ACO.intialise_pheromone()
+    start = time.perf_counter()
+    ACO.Generate()
+    print(time.perf_counter() - start)
+    print("="*40)
 # for i in ACO.distance:
 #     print(*i)
