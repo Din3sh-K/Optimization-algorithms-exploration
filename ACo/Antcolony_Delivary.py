@@ -75,7 +75,7 @@ class Antcolony:
     def Generate(self):
         Global_best = None
         costs= []
-        for _ in range(800):
+        for _ in range(300):
             curr_best = None
             for i in range(100):
                 # vp = [[0] for i in range(len(self.vehicles))]
@@ -116,76 +116,165 @@ class Antcolony:
         # plt.show()
         
 ACO = Antcolony()
-ACO.deliveries.append(
-    Delivery(0, "Warehouse", (50, 50), 0, 5)
-)
+# ============================================================
 
-ACO.deliveries.append(
-    Delivery(1, "Avadi", (20, 75), 203.6, 5)
-)
-
-ACO.deliveries.append(
-    Delivery(2, "Adyar", (65, 20), 63.4, 10)
-)
-
-ACO.deliveries.append(
-    Delivery(3, "Ambattur", (25, 65), 188.5, 10)
-)
-
-ACO.deliveries.append(
-    Delivery(4, "Velachery", (60, 30), 44.6, 10)
-)
-
-ACO.deliveries.append(
-    Delivery(5, "Porur", (30, 55), 163.8, 10)
-)
-
-ACO.deliveries.append(
-    Delivery(6, "Mylapore", (58, 25), 51.8, 15)
-)
-
-ACO.deliveries.append(
-    Delivery(7, "Tambaram", (55, 10), 94.3, 10)
-)
-
-ACO.deliveries.append(
-    Delivery(8, "Anna Nagar", (35, 60), 173.4, 5)
-)
-
-ACO.deliveries.append(
-    Delivery(9, "Guindy", (52, 35), 31.8, 5)
-)
-
-ACO.deliveries.append(
-    Delivery(10, "Poonamallee", (15, 60), 224.9, 15)
-)
-
-ACO.deliveries.append(
-    Delivery(11, "Nungambakkam", (42, 45), 12.7, 10)
-)
-
-ACO.deliveries.append(
-    Delivery(12, "Sholinganallur", (70, 15), 73.0, 15)
-)
-
+# ADD DELIVERIES
 
 # ============================================================
+
+ACO.deliveries.append(
+Delivery(0, "Warehouse", (50, 50), 0, 0)
+)
+
+ACO.deliveries.append(
+Delivery(1, "D1", (12, 18), 110, 8)
+)
+
+ACO.deliveries.append(
+Delivery(2, "D2", (18, 42), 145, 12)
+)
+
+ACO.deliveries.append(
+Delivery(3, "D3", (22, 78), 220, 6)
+)
+
+ACO.deliveries.append(
+Delivery(4, "D4", (30, 15), 95, 10)
+)
+
+ACO.deliveries.append(
+Delivery(5, "D5", (35, 28), 130, 7)
+)
+
+ACO.deliveries.append(
+Delivery(6, "D6", (40, 82), 250, 15)
+)
+
+ACO.deliveries.append(
+Delivery(7, "D7", (48, 12), 100, 9)
+)
+
+ACO.deliveries.append(
+Delivery(8, "D8", (55, 25), 120, 11)
+)
+
+ACO.deliveries.append(
+Delivery(9, "D9", (62, 18), 115, 8)
+)
+
+ACO.deliveries.append(
+Delivery(10, "D10", (75, 30), 170, 14)
+)
+
+ACO.deliveries.append(
+Delivery(11, "D11", (85, 20), 210, 10)
+)
+
+ACO.deliveries.append(
+Delivery(12, "D12", (90, 45), 240, 12)
+)
+
+ACO.deliveries.append(
+Delivery(13, "D13", (78, 55), 190, 7)
+)
+
+ACO.deliveries.append(
+Delivery(14, "D14", (68, 68), 200, 13)
+)
+
+ACO.deliveries.append(
+Delivery(15, "D15", (55, 72), 180, 9)
+)
+
+ACO.deliveries.append(
+Delivery(16, "D16", (42, 65), 160, 6)
+)
+
+ACO.deliveries.append(
+Delivery(17, "D17", (30, 58), 150, 11)
+)
+
+ACO.deliveries.append(
+Delivery(18, "D18", (20, 52), 170, 8)
+)
+
+ACO.deliveries.append(
+Delivery(19, "D19", (15, 35), 130, 10)
+)
+
+ACO.deliveries.append(
+Delivery(20, "D20", (25, 25), 120, 5)
+)
+
+ACO.deliveries.append(
+Delivery(21, "D21", (10, 60), 210, 15)
+)
+
+ACO.deliveries.append(
+Delivery(22, "D22", (28, 88), 260, 12)
+)
+
+ACO.deliveries.append(
+Delivery(23, "D23", (45, 92), 280, 9)
+)
+
+ACO.deliveries.append(
+Delivery(24, "D24", (65, 90), 270, 14)
+)
+
+ACO.deliveries.append(
+Delivery(25, "D25", (82, 82), 290, 8)
+)
+
+ACO.deliveries.append(
+Delivery(26, "D26", (95, 70), 300, 10)
+)
+
+ACO.deliveries.append(
+Delivery(27, "D27", (88, 60), 260, 7)
+)
+
+ACO.deliveries.append(
+Delivery(28, "D28", (72, 42), 190, 11)
+)
+
+ACO.deliveries.append(
+Delivery(29, "D29", (60, 38), 150, 6)
+)
+
+ACO.deliveries.append(
+Delivery(30, "D30", (45, 40), 120, 13)
+)
+
+# ============================================================
+
 # ADD VEHICLES
+
 # ============================================================
 
 ACO.vehicles.append(
-    Vehicle(0, "V1", 40)
+Vehicle(0, "V1", 100)
 )
 
 ACO.vehicles.append(
-    Vehicle(1, "V2", 50)
+Vehicle(1, "V2", 100)
 )
 
 ACO.vehicles.append(
-    Vehicle(2, "V3", 30)
+Vehicle(2, "V3", 100)
 )
+
+ACO.vehicles.append(
+Vehicle(3, "V4", 100)
+)
+
+# ============================================================
+
+# CALCULATE DISTANCES
+
+# ============================================================
+
 ACO.calculate_distance()
-
 
 ACO.intialise_pheromone()
 start = time.perf_counter()
