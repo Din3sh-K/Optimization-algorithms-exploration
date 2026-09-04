@@ -10,10 +10,25 @@ class Delivery:
         self.weight = weight
 class Ant:
     def __init__(self,vehicles):
-        
         self.path = [[0] for i in range(len(vehicles))]
         self.weights = [0]*len(vehicles)
-        self.penalties = [0]*len(vehicles)
+        self.penalty = [0]*len(vehicles)
+        self.dist = [0]*len(vehicles)
+    def calculate_dispatch(self,vehicles,deliveries,distance):
+        total_cost = 0
+        dispatch = [[[0 for i in range(len(deliveries))] for j in range(len(deliveries))]for _ in range(len(vehicles))]
+        for vid in range(len(vehicles)):
+            
+            self.dist[vid] += distance[self.path[vid][-1]][0]
+            self.path[vid].append(0)
+            cost = self.dist[vid] + (max(self.weights[vid]-vehicles[vid].weight,0)**2)*15 + (self.penalty[vid]**2)*15
+            for node in range(1,len(self.path[vid])):   
+                pr = self.path[vid][node-1]
+                cu = self.path[vid][node]
+                # print(pr,cu)
+                dispatch[vid][pr][cu] = 0 if cost == 0 else (1/cost)
+            total_cost+=cost
+        return dispatch,total_cost
 class Vehicle:
     def __init__(self,id,name,weight):
         self.id = id
@@ -53,54 +68,36 @@ class Antcolony:
                 score = (tau**self.alpha)*(eta**self.beta)
                 chce.append((i,j))
                 scores.append(score)
-        return random.choices(chce,weights=scores,k = 1)[0]
+        return random.choice(chce) if random.random()<0.01 else random.choices(chce,weights=scores,k = 1)[0] # Exploration to prevent local optimal solution
       
     def intialise_pheromone(self):
         self.pheromone = [[[1 for k in range(len(self.deliveries))]for j in range(len(self.deliveries))]for i in range(len(self.vehicles))]
     def Generate(self):
         Global_best = None
         costs= []
-        for _ in range(500):
+        for _ in range(800):
             curr_best = None
             for i in range(100):
-                dispatch = [[[0 for i in range(len(self.deliveries))] for j in range(len(self.deliveries))]for _ in range(len(self.vehicles))]
-
-                ant = Ant(self.deliveries)
+                # vp = [[0] for i in range(len(self.vehicles))]
+                # weights = [0]*len(self.vehicles)
+                # dist = [0]*len(self.vehicles)
+                # penalty = [0]*len(self.vehicles)
+                
+                ant = Ant(self.vehicles)
                 visited = set()
                 visited.add(0)
                 curr = 0
-                
-                vp = [[0] for i in range(len(self.vehicles))]
-                weights = [0]*len(self.vehicles)
-                dist = [0]*len(self.vehicles)
-                penalty = [0]*len(self.vehicles)
                 while len(visited) != len(self.deliveries):
-                    veh_id,nxt = self.calculate_probability(vp,visited,weights,dist)
-                    curr = vp[veh_id][-1]
-                    # prob = self.calculate_probability(veh_id,curr,visited)
-                    # nxt = random.choices([i for i in range(len(self.deliveries))],weights=prob,k=1)[0]
+                    veh_id,nxt = self.calculate_probability(ant.path,visited,ant.weights,ant.dist)
+                    curr = ant.path[veh_id][-1]
                     visited.add(nxt)
-                    vp[veh_id].append(nxt)
-                    # print(vp[j])
-                    dist[veh_id] += self.distance[curr][nxt]
-                    weights[veh_id] += self.deliveries[nxt].weight
-
-                    penalty[veh_id] += max(0,dist[veh_id] - self.deliveries[nxt].deadline) 
-                total_cost = 0
-                for vid in range(len(self.vehicles)):
-                    
-                    dist[vid] += self.distance[vp[vid][-1]][0]
-                    vp[vid].append(0)
-                    cost = dist[vid] + (max(weights[vid]-self.vehicles[vid].weight,0)**2)*15 + (penalty[vid]**2)*15
-                    for node in range(1,len(vp[vid])):
-                        pr = vp[vid][node-1]
-                        cu = vp[vid][node]
-                        # print(pr,cu)
-                        dispatch[vid][pr][cu] = 0 if cost == 0 else (1/cost)
-                    total_cost+=cost
-                
+                    ant.path[veh_id].append(nxt) 
+                    ant.dist[veh_id] += self.distance[curr][nxt]
+                    ant.weights[veh_id] += self.deliveries[nxt].weight
+                    ant.penalty[veh_id] += max(0,ant.dist[veh_id] - self.deliveries[nxt].deadline) 
+                dispatch,total_cost = ant.calculate_dispatch(self.vehicles,self.deliveries,self.distance)
                 if not curr_best or curr_best[1] > total_cost:
-                    curr_best = (vp,total_cost,sum(dist),dispatch)
+                    curr_best = (ant.path,total_cost,sum(ant.dist),dispatch)
             if not Global_best or Global_best[1]>curr_best[1]:
                 Global_best = curr_best 
             #Pheromone updation
