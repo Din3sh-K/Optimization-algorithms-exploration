@@ -8,7 +8,12 @@ class Delivery:
         self.coordinates = coordinates
         self.deadline = deadline
         self.weight = weight
-
+class Ant:
+    def __init__(self,vehicles):
+        
+        self.path = [[0] for i in range(len(vehicles))]
+        self.weights = [0]*len(vehicles)
+        self.penalties = [0]*len(vehicles)
 class Vehicle:
     def __init__(self,id,name,weight):
         self.id = id
@@ -57,16 +62,14 @@ class Antcolony:
         costs= []
         for _ in range(500):
             curr_best = None
-            
-            curr_best = None
             for i in range(100):
-                visited = set()
-                path = [0]
                 dispatch = [[[0 for i in range(len(self.deliveries))] for j in range(len(self.deliveries))]for _ in range(len(self.vehicles))]
+
+                ant = Ant(self.deliveries)
+                visited = set()
                 visited.add(0)
                 curr = 0
-                dist = 0
-                penalty = 0
+                
                 vp = [[0] for i in range(len(self.vehicles))]
                 weights = [0]*len(self.vehicles)
                 dist = [0]*len(self.vehicles)
@@ -186,11 +189,9 @@ ACO.vehicles.append(
 )
 ACO.calculate_distance()
 
-for i in range(10):
-    ACO.intialise_pheromone()
-    start = time.perf_counter()
-    ACO.Generate()
-    print(time.perf_counter() - start)
-    print("="*40)
-# for i in ACO.distance:
-#     print(*i)
+
+ACO.intialise_pheromone()
+start = time.perf_counter()
+ACO.Generate()
+print(time.perf_counter() - start)
+
