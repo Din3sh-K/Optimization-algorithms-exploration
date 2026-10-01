@@ -83,16 +83,9 @@ training_grids = [
         list("..#..#..#......"),
     ]
 ]
-neuro = None
-for grid in training_grids:
-    # temp = NeuralNetwork(grid)   
-    if not neuro:
-        neuro = Neuroevolution(50,grid)
-    else:
-        neuro.grid = grid
-    
-    for i in range(100):
-        best = neuro.selection()
+neuro = Neuroevolution(50)
+for i in range(100):
+        best = neuro.selection(training_grids)
         dic = {}
         dic["weights_hidden_input"] = best.weights_input_hidden
         dic["weights_output_hidden"] = best.weights_hidden_output
@@ -101,5 +94,5 @@ for grid in training_grids:
         with open ("weights.json",'w') as file:
             json.dump(dic,file)
         print(f"Generation {i+1}")
-        print(f"Best fitness : {neuro.fitness(best)}")
+        print(f"Best fitness : {neuro.fitness(best,training_grids)}")
         print()
