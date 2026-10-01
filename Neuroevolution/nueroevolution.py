@@ -1,39 +1,10 @@
 import random, math, json
 
-grid = [
-    list("..#...................................."),
-    list("..#..###########################....."),
-    list("..#...........................#......"),
-    list("..#########################...#......"),
-    list("..........................#...#......"),
-    list("..........................#...#......"),
-    list("..#########################...#......"),
-    list("..#...........................#......"),
-    list("..#..###########################....."),
-    list("..#.................................."),
-    list("..###############################...."),
-    list("................................#...."),
-    list("....###########################.#...."),
-    list("....#.........................#.#...."),
-    list("....#.#########################.#...."),
-    list("....#...........................#...."),
-    list("....###########################.#...."),
-    list("...............................#.#...."),
-    list("....###########################.#...."),
-    list("....#...........................#...."),
-    list("....#.#########################.#...."),
-    list("....#...........................#...."),
-    list("....###########################.#...."),
-    list("...............................#.#...."),
-    list("....###########################.#...."),
-    list("....#...........................#...."),
-    list("....#.#########################.#...."),
-    list("....#...........................#...."),
-    list("....###########################.#...."),
-    list("................................#...."),
-]
-start = [0,0]
-goal = [len(grid)-1,len(grid[0])-1]
+
+
+
+# start = [0,0]
+# goal = [len(grid)-1,len(grid[0])-1]
 
 
 def relu(x):
@@ -49,7 +20,7 @@ class NeuralNetwork:
     output layer : 4 neurons (up,left,right,down)
     '''
 
-    def __init__(self):
+    def __init__(self,grid,start=None,goal = None):
         self.input_neurons = 8
         self.hidden_neurons = 16
         self.output_neurons = 4
@@ -61,20 +32,23 @@ class NeuralNetwork:
         self.weights_hidden_output = [[random.uniform(-1,1) for i in range(self.hidden_neurons)]for j in range(self.output_neurons)]
         #Outpu layer bias
         self.output_bias = [random.uniform(-1,1) for i in range(self.output_neurons)]
-    def input_cal(self,curr,goal):
+        self.grid = grid
+        self.start = start if start else [0,0]
+        self.goal = goal if goal else [len(grid)-1,len(grid[0])-1]
+    def input_cal(self,curr):
         inp = [0,0,0,0]
         if curr[0]>0:
-            inp[0] = (int(grid[curr[0]-1][curr[1]]=='#'))
+            inp[0] = (int(self.grid[curr[0]-1][curr[1]]=='#'))
         if curr[1]>0:
-            inp[1] = (int(grid[curr[0]][curr[1]-1]=='#'))
-        if curr[0]<len(grid)-1:
-            inp[2] = (int(grid[curr[0]+1][curr[1]] == '#'))
-        if curr[1]<len(grid[0])-1:
-            inp[3] = (int(grid[curr[0]][curr[1]+1] == '#'))
-        inp.append(1 if curr[0]<= goal[0] else -1)
-        inp.append(1 if curr[1]<= goal[1] else -1)
-        inp.append(abs(curr[0]-goal[0]))
-        inp.append(abs(curr[1]-goal[1]))
+            inp[1] = (int(self.grid[curr[0]][curr[1]-1]=='#'))
+        if curr[0]<len(self.grid)-1:
+            inp[2] = (int(self.grid[curr[0]+1][curr[1]] == '#'))
+        if curr[1]<len(self.grid[0])-1:
+            inp[3] = (int(self.grid[curr[0]][curr[1]+1] == '#'))
+        inp.append(1 if curr[0]<= self.goal[0] else -1)
+        inp.append(1 if curr[1]<= self.goal[1] else -1)
+        inp.append(abs(curr[0]-self.goal[0]))
+        inp.append(abs(curr[1]-self.goal[1]))
         # print(inp)
         return inp[:]
     def move(self,output):
@@ -88,8 +62,8 @@ class NeuralNetwork:
             return [0,1]
         else:
             return [-1,0]
-    def predict(self,curr,goal):
-        inputs = self.input_cal(curr,goal)
+    def predict(self,curr):
+        inputs = self.input_cal(curr)
         hidden = []
         # print(*self.weights_input_hidden,sep = '\n')
         # print(self.weights_hidden_output)
@@ -109,25 +83,28 @@ class NeuralNetwork:
         
         
         return softmax(output)
-    def full_path(self,start,goal):
-        curr = start[:]
+    def full_path(self):
+        curr = self.start[:]
         reached = False
         st = 0
         for i in range(50):
-            choice = self.predict(curr,goal)
+            choice = self.predict(curr)
             x,y = self.move(choice)
             curr[0] +=x
             curr[1] += y
             st+=1
-            if curr[0]<0 or curr[0]>=len(grid) or curr[1]<0 or curr[1]>=len(grid[0]) or grid[curr[0]][curr[1]]=='#' or (curr[0] == goal[0] and curr[1] == goal[1]):
+            if curr[0]<0 or curr[0]>=len(self.grid) or curr[1]<0 or curr[1]>=len(self.grid[0]) or self.grid[curr[0]][curr[1]]=='#' or (curr[0] == self.goal[0] and curr[1] == self.goal[1]):
                 break
         return curr,st
 class Neuroevolution:
-    def __init__(self,population_size):
+    def __init__(self,population_size,grid,start = None,goal = None):
+        self.grid = grid
         self.population_size = population_size
-        self.population = [NeuralNetwork() for i in range(population_size)]
+        self.population = [NeuralNetwork(grid) for i in range(population_size)]
+        self.start = start if start else [0,0]
+        self.goal = goal if goal else [len(grid)-1,len(grid[0])-1]
     def crossover(self,parent1:NeuralNetwork,parent2:NeuralNetwork):
-        new_gene = NeuralNetwork()
+        new_gene = NeuralNetwork(self.grid)
 
         #input - hidden weights
         for i in range(new_gene.hidden_neurons):
@@ -179,15 +156,15 @@ class Neuroevolution:
                 net.output_bias[i] = random.uniform(-1,1)
         return net
     def fitness(self,network:NeuralNetwork):
-        curr,steps = network.full_path(start,goal)
+        curr,steps = network.full_path()
         x,y = curr
         score = 0
-        if x == goal[0] and y == goal[1]:
+        if x == self.goal[0] and y == self.goal[1]:
             score+= 1000
-        elif x<0 or y<0 or x>=len(grid) or y>=len(grid[0]) or grid[x][y] == '#':
+        elif x<0 or y<0 or x>=len(self.grid) or y>=len(self.grid[0]) or self.grid[x][y] == '#':
             score-=1000
         
-        score+=(1/(1+(((x-goal[0])**2 + (y-goal[1])**2)**0.5)))*100
+        score+=(1/(1+(((x-self.goal[0])**2 + (y-self.goal[1])**2)**0.5)))*100
         score += (1/(1+steps))*100
         return score
     def select_parent(self):
@@ -220,17 +197,17 @@ class Neuroevolution:
         
 
         
-temp = NeuralNetwork()   
-neuro = Neuroevolution(50)
-for i in range(100):
-    best = neuro.selection()
-    dic = {}
-    dic["weights_hidden_input"] = best.weights_input_hidden
-    dic["weights_output_hidden"] = best.weights_hidden_output
-    dic["hidden_bias"] = best.hidden_bias
-    dic["output_bias"] = best.output_bias
-    with open ("weights.json",'w') as file:
-        json.dump(dic,file)
-    print(f"Generation {i+1}")
-    print(f"Best fitness : {neuro.fitness(best)}")
-    print()
+# temp = NeuralNetwork()   
+# neuro = Neuroevolution(50)
+# for i in range(100):
+#     best = neuro.selection()
+#     dic = {}
+#     dic["weights_hidden_input"] = best.weights_input_hidden
+#     dic["weights_output_hidden"] = best.weights_hidden_output
+#     dic["hidden_bias"] = best.hidden_bias
+#     dic["output_bias"] = best.output_bias
+#     with open ("weights.json",'w') as file:
+#         json.dump(dic,file)
+#     print(f"Generation {i+1}")
+#     print(f"Best fitness : {neuro.fitness(best)}")
+#     print()
