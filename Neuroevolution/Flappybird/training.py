@@ -1,8 +1,9 @@
 import flappy_bird_gymnasium
 import gymnasium as gym
-from Neuro import NeuralNetwork,Neuroevolution
+from Neuro import Neuroevolution
 import json
-org = Neuroevolution(50) 
+env = gym.make("FlappyBird-v0", render_mode = None,use_lidar = False)
+org = Neuroevolution(50,env) 
 for i in range(100):
     
     best = org.selection()
@@ -13,7 +14,8 @@ for i in range(100):
     dic["output_bias"] = best.output_bias
     with open("Best_weight.json",'w') as f:
         json.dump(dic,f)
-    print(f"Generation {i+1}: {best.fitness}")
+
+    print(f"Generation {i+1}: {best.fitness} , {best.score}")
 
 
     

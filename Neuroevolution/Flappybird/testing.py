@@ -13,6 +13,7 @@ net.weights_input_hidden = weights["weights_input_hidden"]
 net.hidden_bias = weights["hidden_bias"]
 net.weights_hidden_output = weights["weights_hidden_output"]
 net.output_bias = weights["output_bias"]
+obs,_ = env.reset()
 while True:
     
     action = net.predict(obs)
