@@ -1,4 +1,5 @@
-import random, math, json
+import random, math
+from grid_gen import shortest_path_len   # BFS optimal length, from the file I gave you
 
 
 
@@ -15,13 +16,13 @@ def softmax(x):
     return [i/sum_exp_x for i in exp_x]
 class NeuralNetwork:
     '''
-    Input layer : 8 neurons (wall_up,wall_left,wall_right,wall_down,x_dir,y_dir,dis_x,dis_y)
+    Input layer : 12 neurons (wall_up,wall_left,wall_right,wall_down,x_dir,y_dir,dis_x,dis_y,another 4 to check if all 4 directions are visted or not)
     Hidden layer : 16 neurons (dont know why)
     output layer : 4 neurons (up,left,right,down)
     '''
 
     def __init__(self):
-        self.input_neurons = 8
+        self.input_neurons = 12
         self.hidden_neurons = 16
         self.output_neurons = 4
         #input to hidden layer
@@ -33,8 +34,8 @@ class NeuralNetwork:
         #Outpu layer bias
         self.output_bias = [random.uniform(-1,1) for i in range(self.output_neurons)]
       
-    def input_cal(self,curr,grid):
-        goal = [len(grid),len(grid[0])]
+    def input_cal(self,curr,grid,visited):
+        goal = [len(grid)-1,len(grid[0])-1]
         inp = [0,0,0,0]
         if curr[0]>0:
             inp[0] = (int(grid[curr[0]-1][curr[1]]=='#'))
@@ -48,6 +49,10 @@ class NeuralNetwork:
         inp.append(1 if curr[1]<= goal[1] else -1)
         inp.append(abs(curr[0]-goal[0]))
         inp.append(abs(curr[1]-goal[1]))
+        inp.append(1 if (curr[0]+1,curr[1]) in visited else 0)
+        inp.append(1 if (curr[0],curr[1]+1) in visited else 0)
+        inp.append(1 if (curr[0],curr[1]-1) in visited else 0)
+        inp.append(1 if (curr[0]-1,curr[1]) in visited else 0)
         # print(inp)
         return inp[:]
     def move(self,output):
@@ -61,8 +66,8 @@ class NeuralNetwork:
             return [0,1]
         else:
             return [-1,0]
-    def predict(self,curr,grid):
-        inputs = self.input_cal(curr,grid)
+    def predict(self,curr,grid,visited):
+        inputs = self.input_cal(curr,grid,visited)
         hidden = []
         # print(*self.weights_input_hidden,sep = '\n')
         # print(self.weights_hidden_output)
@@ -85,16 +90,21 @@ class NeuralNetwork:
     def full_path(self,grid):
         goal = [len(grid)-1,len(grid[0])-1]
         curr = [0,0]
+        path = []
+        visited = set()
         st = 0
         for i in range(50):
-            choice = self.predict(curr,grid)
+            visited.add((curr[0],curr[1]))
+            choice = self.predict(curr,grid,visited)
+            path.append((curr[0],curr[1]))
             x,y = self.move(choice)
             curr[0] +=x
             curr[1] += y
+
             st+=1
-            if curr[0]<0 or curr[0]>=len(grid) or curr[1]<0 or curr[1]>=len(grid[0]) or grid[curr[0]][curr[1]]=='#' or (curr[0] == goal[0] and curr[1] == goal[1]):
+            if curr[0]<0 or curr[0]>=len(grid) or curr[1]<0 or curr[1]>=len(grid[0])  or grid[curr[0]][curr[1]] == '#' or (curr[0] == goal[0] and curr[1] == goal[1]):
                 break
-        return curr,st
+        return curr,st,path[:]
 class Neuroevolution:
     def __init__(self,population_size):
         self.population_size = population_size
@@ -137,36 +147,62 @@ class Neuroevolution:
         for i in range(net.hidden_neurons):
             for j in range(net.input_neurons):
                 if random.random() < 0.1:
-                    net.weights_input_hidden[i][j] = random.uniform(-1,1)
+                    net.weights_input_hidden[i][j] += random.gauss(0,0.2)
         for i in range(net.hidden_neurons):
             if random.random() < 0.1:
-                net.hidden_bias[i] = random.uniform(-1,1)
+                net.hidden_bias[i]  += random.gauss(0,0.2)
 
         
         for i in range(net.output_neurons):
             for j in range(net.hidden_neurons):
                 if random.random() < 0.1:
-                    net.weights_hidden_output[i][j] = random.uniform(-1,1)
+                    net.weights_hidden_output[i][j]  += random.gauss(0,0.2)
 
         for i in range(net.output_neurons):
             if random.random() < 0.1:
-                net.output_bias[i] = random.uniform(-1,1)
+                net.output_bias[i] += random.gauss(0,0.2)
         return net
-    def fitness(self,network:NeuralNetwork,grids):
-        score = 0
+
+
+    def fitness(self, network: NeuralNetwork, grids):
+        total_fitness = 0
+
         for grid in grids:
-            goal = [len(grid)-1,len(grid[0])-1]
-            curr,steps = network.full_path(grid)
-            x,y = curr
-            
-            if x == goal[0] and y == goal[1]:
-                score+= 1000
-            elif x<0 or y<0 or x>=len(grid) or y>=len(grid[0]) or grid[x][y] == '#':
-                score-=1000
-            
-            score+=(1/(1+(((x-goal[0])**2 + (y-goal[1])**2)**0.5)))*100
-            score += (1/(1+steps))*100
-        return score
+            R, C = len(grid), len(grid[0])
+            goal = [R - 1, C - 1]
+
+            curr, steps, path = network.full_path(grid)
+            x, y = curr
+
+            # did the run end by hitting a wall or leaving the grid?
+            crashed = (x < 0 or y < 0 or x >= R or y >= C or grid[x][y] == '#')
+
+            # 1. EXPLORATION: fraction of open cells reached (0..1)
+            open_cells = sum(row.count('.') for row in grid)
+            unique = len(set(path))
+            fitness = 300 * unique / open_cells
+
+            # 2. LOOPING: revisits are wasted moves
+            revisits = len(path) - unique
+            fitness -= 2 * revisits
+
+            # 3. CRASH
+            if crashed:
+                fitness -= 1500
+
+            # 4. TINY GOAL HINT (only if it ended on a valid cell)
+            elif curr != goal:
+                fitness += 50 * (1 - math.dist(curr, goal) / math.dist((0, 0), goal))
+
+            # 5. SOLVING: dominates everything, scaled by efficiency vs BFS optimal
+            if curr == goal:
+                optimal = shortest_path_len(grid)
+                fitness += 1000 + 500 * (optimal / steps)
+
+            total_fitness += fitness
+
+        return total_fitness / len(grids)    # average, so the score doesn't depend on set size
+
     def select_parent(self,grids):
         temp = []
         parent = None

@@ -17,14 +17,20 @@ class NeuralNetwork:
 
     def __init__(self):
         self.input_neurons = 24
-        self.hidden_neurons = 32
+        self.hidden1_neurons = 16
+        self.hidden2_neurons = 16
         self.output_neurons = 4
         #input to hidden layer
-        self.weights_input_hidden = [[random.uniform(-1,1) for i in range(self.input_neurons)]for j in range(self.hidden_neurons)]
+        self.weights_input_hidden1 = [[random.uniform(-1,1) for i in range(self.input_neurons)]for j in range(self.hidden1_neurons)]
         #hidden biases
-        self.hidden_bias  = [random.uniform(-1,1) for i in range(self.hidden_neurons)]
+
+        self.hidden1_bias  = [random.uniform(-1,1) for i in range(self.hidden1_neurons)]
+        
+        self.hidden2_bias = [random.uniform(-1,1) for i in range(self.hidden2_neurons)]
+        #hidden to hidden
+        self.weights_hidden1_hidden2 = [[random.uniform(-1,1) for i in range(self.hidden1_neurons)]for j in range(self.hidden2_neurons)]
         #hidden to output layer
-        self.weights_hidden_output = [[random.uniform(-1,1) for i in range(self.hidden_neurons)]for j in range(self.output_neurons)]
+        self.weights_hidden2_output = [[random.uniform(-1,1) for i in range(self.hidden2_neurons)]for j in range(self.output_neurons)]
         #Outpu layer bias
         self.output_bias = [random.uniform(-1,1) for i in range(self.output_neurons)]
         self.fitness = None
@@ -42,20 +48,29 @@ class NeuralNetwork:
         return [obs[10], x, (obs[9] - top) * 10, (obs[9] - bottom) * 10]
     def predict(self,obs):
         inputs = list(obs)
-        hidden = []
+        hidden1 = []
         # print(*self.weights_input_hidden,sep = '\n')
         # print(self.weights_hidden_output)
-        for i in range(self.hidden_neurons):
+        for i in range(self.hidden1_neurons):
             curr_weight_sum = 0
             for j in range(self.input_neurons):
-                curr_weight_sum += inputs[j]*self.weights_input_hidden[i][j]
-            curr_weight_sum+=self.hidden_bias[i]
-            hidden.append(self.tanh(curr_weight_sum))
+                curr_weight_sum += inputs[j]*self.weights_input_hidden1[i][j]
+            curr_weight_sum+=self.hidden1_bias[i]
+            hidden1.append(self.tanh(curr_weight_sum))
+
+        hidden2 = []
+        for i in range(self.hidden2_neurons):
+            curr_weight_sum = 0
+            for j in range(self.hidden2_neurons):
+                curr_weight_sum += hidden1[j]*self.weights_hidden1_hidden2[i][j]
+            curr_weight_sum+=self.hidden2_bias[i]
+            hidden2.append(self.tanh(curr_weight_sum))
+
         output = []
         for i in range(self.output_neurons):
             curr_output_sum = 0
-            for j in range(self.hidden_neurons):
-                curr_output_sum += hidden[j] * self.weights_hidden_output[i][j]
+            for j in range(self.hidden2_neurons):
+                curr_output_sum += hidden2[j] * self.weights_hidden2_output[i][j]
             curr_output_sum += self.output_bias[i]
             output.append(curr_output_sum)
         # print(output)
@@ -72,6 +87,8 @@ class NeuralNetwork:
             action = self.predict(obs)
             obs,reward,terminated,truncated,info = env.step(action)
             fitness += reward
+            if truncated:
+                fitness += 1000
             if terminated or truncated:
                 break
         # self.score = info['score']
@@ -88,27 +105,39 @@ class Neuroevolution:
         new_gene = NeuralNetwork()
 
         #input - hidden weights
-        for i in range(new_gene.hidden_neurons):
+        for i in range(new_gene.hidden1_neurons):
             for j in range(new_gene.input_neurons):
                 if random.random() <0.5:
-                    new_gene.weights_input_hidden[i][j]  = parent1.weights_input_hidden[i][j]
+                    new_gene.weights_input_hidden1[i][j]  = parent1.weights_input_hidden1[i][j]
                 else:
-                    new_gene.weights_input_hidden[i][j] = parent2.weights_input_hidden[i][j]
+                    new_gene.weights_input_hidden1[i][j] = parent2.weights_input_hidden1[i][j]
 
         #Hidden bias
-        for i in range(new_gene.hidden_neurons):
+        for i in range(new_gene.hidden1_neurons):
             if random.random() <0.5:
-                new_gene.hidden_bias[i] = parent1.hidden_bias[i]
+                new_gene.hidden1_bias[i] = parent1.hidden1_bias[i]
             else:
-                new_gene.hidden_bias[i] = parent2.hidden_bias[i]
+                new_gene.hidden1_bias[i] = parent2.hidden1_bias[i]
+
+        for i in range(new_gene.hidden2_neurons):
+            for j in range(new_gene.hidden1_neurons):
+                if random.random() < 0.5:
+                    new_gene.weights_hidden1_hidden2[i][j] = parent1.weights_hidden1_hidden2[i][j]
+                else:
+                    new_gene.weights_hidden1_hidden2[i][j] = parent2.weights_hidden1_hidden2[i][j]
+        for i in range(new_gene.hidden2_neurons):
+            if random.random() <0.5:
+                new_gene.hidden2_bias[i] = parent1.hidden2_bias[i]
+            else:
+                new_gene.hidden2_bias[i] = parent2.hidden2_bias[i]
 
         # hidden - output neurons
         for i in range(new_gene.output_neurons):
-            for j in range(new_gene.hidden_neurons):
+            for j in range(new_gene.hidden2_neurons):
                 if random.random() < 0.5:
-                    new_gene.weights_hidden_output[i][j] = parent1.weights_hidden_output[i][j]
+                    new_gene.weights_hidden2_output[i][j] = parent1.weights_hidden2_output[i][j]
                 else:
-                    new_gene.weights_hidden_output[i][j] = parent2.weights_hidden_output[i][j]
+                    new_gene.weights_hidden2_output[i][j] = parent2.weights_hidden2_output[i][j]
 
         #Output bias
         for i in range(new_gene.output_neurons):
@@ -118,19 +147,25 @@ class Neuroevolution:
                 new_gene.output_bias[i] = parent2.output_bias[i]
         return new_gene
     def mutation(self,net:NeuralNetwork):
-        for i in range(net.hidden_neurons):
+        for i in range(net.hidden1_neurons):
             for j in range(net.input_neurons):
                 if random.random() < 0.1:
-                    net.weights_input_hidden[i][j] += random.gauss(0,0.2)
-        for i in range(net.hidden_neurons):
+                    net.weights_input_hidden1[i][j] += random.gauss(0,0.2)
+        for i in range(net.hidden2_neurons):
+            for j in range(net.hidden1_neurons):
+                if random.random() < 0.1:
+                    net.weights_hidden1_hidden2[i][j] += random.gauss(0,0.2)
+        for i in range(net.hidden1_neurons):
             if random.random() < 0.1:
-                net.hidden_bias[i]  += random.gauss(0,0.2)
-
+                net.hidden1_bias[i]  += random.gauss(0,0.2)
+        for i in range(net.hidden2_neurons):
+            if random.random() < 0.1:
+                net.hidden2_bias[i]  += random.gauss(0,0.2)
         
         for i in range(net.output_neurons):
-            for j in range(net.hidden_neurons):
+            for j in range(net.hidden2_neurons):
                 if random.random() < 0.1:
-                    net.weights_hidden_output[i][j]  += random.gauss(0,0.2)
+                    net.weights_hidden2_output[i][j]  += random.gauss(0,0.2)
 
         for i in range(net.output_neurons):
             if random.random() < 0.1:

@@ -1,12 +1,12 @@
-import flappy_bird_gymnasium
+# import flappy_bird_gymnasium
 import gymnasium as gym
 from Neuro import Neuroevolution
 import json
-env = gym.make("FlappyBird-v0", render_mode = None,use_lidar = False)
+env = gym.make("BipedalWalker-v3", render_mode = None,use_lidar = False)
 org = Neuroevolution(50,env) 
 for i in range(100):
     
-    best = org.selection()
+    best = org.selection(42)
     dic = {}
     dic["weights_input_hidden"] = best.weights_input_hidden
     dic["weights_hidden_output"] = best.weights_hidden_output
