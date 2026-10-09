@@ -87,8 +87,7 @@ class NeuralNetwork:
             action = self.predict(obs)
             obs,reward,terminated,truncated,info = env.step(action)
             fitness += reward
-            if truncated:
-                fitness += 1000
+            
             if terminated or truncated:
                 break
         # self.score = info['score']
