@@ -3,7 +3,7 @@ import gymnasium as gym
 from Neuro import NeuralNetwork,Neuroevolution
 import json
 
-env = gym.make("BipedalWalker-v3",render_mode = "human")
+env = gym.make("BipedalWalker-v3",hardcore = True,render_mode = "human")
 obs,state = env.reset()
 with open("Best_weight.json",'r') as fp:
     weights = json.load(fp)
