@@ -1,11 +1,10 @@
-import flappy_bird_gymnasium
 import gymnasium as gym
 from Neuro import NeuralNetwork,Neuroevolution
 import json
 
-env = gym.make("BipedalWalker-v3",hardcore = True,render_mode = "human")
-obs,state = env.reset()
-with open("Best_weight.json",'r') as fp:
+env = gym.make("BipedalWalker-v3",hardcore = False,render_mode = "human")
+obs,state = env.reset(seed = 42)
+with open("Best_weight1.json",'r') as fp:
     weights = json.load(fp)
 net = NeuralNetwork()
 
@@ -15,12 +14,17 @@ net.hidden1_bias = weights["hidden1_bias"]
 net.hidden2_bias = weights["hidden2_bias"]
 net.weights_hidden2_output = weights["weights_hidden2_output"]
 net.output_bias = weights["output_bias"]
+net.score = weights['score']
+net.fitness = weights['fitness']
 obs,_ = env.reset()
-while True:
+sum = 0
+print("Score = ",net.score)
+print("Fitness = ",net.fitness)
+for i in range(1600):
     
     action = net.predict(obs)
     obs,reward,terminated,state,info = env.step(action)
-    print(info)
-    
+    sum += reward
     if terminated:
         break
+print(sum)

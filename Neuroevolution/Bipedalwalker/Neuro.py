@@ -1,10 +1,7 @@
 import random, math
 import gymnasium as gym
 import numpy as np
-
-
-# start = [0,0]
-# goal = [len(grid)-1,len(grid[0])-1]
+import copy
 
 
 
@@ -12,7 +9,7 @@ class NeuralNetwork:
     '''
     Input layer : 24 neurons 
     Hidden layer : 32 neurons (dont know why)
-    output layer : 4 neurons (up,left,right,down)
+    output layer : 4 neurons (4 motors of 2 legs)
     '''
 
     def __init__(self):
@@ -33,8 +30,8 @@ class NeuralNetwork:
         self.weights_hidden2_output = [[random.uniform(-1,1) for i in range(self.hidden2_neurons)]for j in range(self.output_neurons)]
         #Outpu layer bias
         self.output_bias = [random.uniform(-1,1) for i in range(self.output_neurons)]
-        self.fitness = None
-        self.score = None
+        self.fitness = 0
+        self.score = 0
     def sigmoid(self,n):
         return 1/(1+np.exp(-n))
     
@@ -61,7 +58,7 @@ class NeuralNetwork:
         hidden2 = []
         for i in range(self.hidden2_neurons):
             curr_weight_sum = 0
-            for j in range(self.hidden2_neurons):
+            for j in range(self.hidden1_neurons):
                 curr_weight_sum += hidden1[j]*self.weights_hidden1_hidden2[i][j]
             curr_weight_sum+=self.hidden2_bias[i]
             hidden2.append(self.tanh(curr_weight_sum))
@@ -82,17 +79,26 @@ class NeuralNetwork:
         
         obs,state = env.reset(seed = seed)
         fitness = 0
-        
-        for i in range(5000):
+        steps = 0
+        self.score = 0
+        for i in range(1600):
             action = self.predict(obs)
             obs,reward,terminated,truncated,info = env.step(action)
             fitness += reward
-            
+            self.score += float(reward)
+            fitness += 0.3*obs[2]
+            steps +=1
             if terminated or truncated:
                 break
-        # self.score = info['score']
-        self.fitness =fitness
-        return self.fitness
+        if terminated and reward > -50:
+            fitness += (1600 - steps) * 0.05
+        
+
+        # fitness -=steps
+        # self.score = int(reward)
+        self.fitness = float(fitness)
+        # print(fitness)
+        return fitness
 
     
 class Neuroevolution:
@@ -100,6 +106,8 @@ class Neuroevolution:
         self.population_size = population_size
         self.population = [NeuralNetwork() for i in range(population_size)]
         self.env = env
+        self.sigma = 0.2
+        self.gen = 0
     def crossover(self,parent1:NeuralNetwork,parent2:NeuralNetwork):
         new_gene = NeuralNetwork()
 
@@ -149,38 +157,42 @@ class Neuroevolution:
         for i in range(net.hidden1_neurons):
             for j in range(net.input_neurons):
                 if random.random() < 0.1:
-                    net.weights_input_hidden1[i][j] += random.gauss(0,0.2)
+                    net.weights_input_hidden1[i][j] += random.gauss(0,self.sigma)
         for i in range(net.hidden2_neurons):
             for j in range(net.hidden1_neurons):
                 if random.random() < 0.1:
-                    net.weights_hidden1_hidden2[i][j] += random.gauss(0,0.2)
+                    net.weights_hidden1_hidden2[i][j] += random.gauss(0,self.sigma)
         for i in range(net.hidden1_neurons):
             if random.random() < 0.1:
-                net.hidden1_bias[i]  += random.gauss(0,0.2)
+                net.hidden1_bias[i]  += random.gauss(0,self.sigma)
         for i in range(net.hidden2_neurons):
             if random.random() < 0.1:
-                net.hidden2_bias[i]  += random.gauss(0,0.2)
+                net.hidden2_bias[i]  += random.gauss(0,self.sigma)
         
         for i in range(net.output_neurons):
             for j in range(net.hidden2_neurons):
                 if random.random() < 0.1:
-                    net.weights_hidden2_output[i][j]  += random.gauss(0,0.2)
+                    net.weights_hidden2_output[i][j]  += random.gauss(0,self.sigma)
 
         for i in range(net.output_neurons):
             if random.random() < 0.1:
-                net.output_bias[i] += random.gauss(0,0.2)
+                net.output_bias[i] += random.gauss(0,self.sigma)
+
         return net
 
-
     def fitness(self, network: NeuralNetwork,seed = None):
-        return network.full_path(self.env,seed)    # average, so the score doesn't depend on set size
+        return network.full_path(self.env,seed)    
 
-    def select_parent(self):
+    def select_parent(self,weight,ranked)->NeuralNetwork:
         temp = []
         parent = None
-        m = -9999
-        for i in range(5):
-            curr = random.choice(self.population)
+       
+        #normalizing weights
+        m = min(weight)
+        weight = [i-m+1 for i in weight]
+        for i in range(3):
+            curr = random.choices(ranked,weights = weight,k = 1)[0]
+
             fit = curr.fitness
             if fit> m:
                 parent = curr
@@ -189,22 +201,27 @@ class Neuroevolution:
        
         
     def selection(self,seed = None)->NeuralNetwork:
-        for i in self.population:
-            
-            self.fitness(i,seed)
-           
-        ranked = sorted(self.population,key = lambda x: -x.fitness)
         
+        # print(seed)
+        for i in self.population:
+            fitness_sum = 0
+            for j in seed:
+                fitness_sum += self.fitness(i,j)
+            i.fitness = fitness_sum
+            
+        ranked = sorted(self.population,key = lambda x: -x.fitness)
+        weights = [i.fitness for i in ranked]
+        # print(len(weights),len(self.population))
         new_pop = ranked[:5]
         for j in range(self.population_size-5):
-            parent1 = self.select_parent()
-            parent2 = self.select_parent()
+            parent1 = self.select_parent(weights,ranked)
+            parent2 = self.select_parent(weights,ranked)
             child = self.crossover(parent1,parent2)
+            # child = copy.deepcopy(self.select_parent(weights))
             child = self.mutation(child)
             new_pop.append(child)
         self.population = new_pop[:]
+        self.gen += 1
+        self.sigma = max(0.05, 0.2 * 0.99 ** self.gen)
         return ranked[0]
     
-    
-        
-
