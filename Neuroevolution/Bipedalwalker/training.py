@@ -4,13 +4,13 @@ from Nuero_numpy import NeuralNetwork, Neuroevolution
 import json
 import random
 env = gym.make("BipedalWalker-v3",hardcore = True,render_mode = None)
-org = Neuroevolution(50,env) 
+org = Neuroevolution(150,env) 
 seed = []
 # # seed.append(0)
 # for i in range(3):
 #     # print(type(seed))
 #     seed.append(random.randint(42,500))
-for i in range(500):
+for i in range(1000):
     
     best = org.selection([42])
     dic = {}
@@ -22,6 +22,7 @@ for i in range(500):
     dic["output_bias"] = best.output_bias.tolist()
     dic["score"] = best.score
     dic['fitness'] = best.fitness
+
     with open("Best_weight1.json",'w') as f:
         json.dump(dic,f)
 

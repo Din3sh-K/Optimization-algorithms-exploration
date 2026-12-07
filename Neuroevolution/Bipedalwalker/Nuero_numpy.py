@@ -13,8 +13,8 @@ class NeuralNetwork:
 
     def __init__(self):
         self.input_neurons = 24
-        self.hidden1_neurons = 16
-        self.hidden2_neurons = 16
+        self.hidden1_neurons = 64
+        self.hidden2_neurons = 32
         self.output_neurons = 4
         #input to hidden layer
         self.weights_input_hidden1 = np.random.uniform(-1,1,size=(self.input_neurons,self.hidden1_neurons))
@@ -50,7 +50,7 @@ class NeuralNetwork:
         #         curr_weight_sum += inputs[j]*self.weights_input_hidden1[i][j]
         #     curr_weight_sum+=self.hidden1_bias[i]
         #     hidden1.append(np.tanh(curr_weight_sum))
-        hidden1 = np.tanh(inputs @ self.weights_input_hidden1 + self.hidden1_bias )
+        hidden1 = np.maximum(0,inputs @ self.weights_input_hidden1 + self.hidden1_bias )
 
         # hidden2 = []
         # for i in range(self.hidden2_neurons):
@@ -59,8 +59,8 @@ class NeuralNetwork:
         #         curr_weight_sum += hidden1[j]*self.weights_hidden1_hidden2[i][j]
         #     curr_weight_sum+=self.hidden2_bias[i]
         #     hidden2.append(self.tanh(curr_weight_sum))
-
-        hidden2 = np.tanh( hidden1 @ self.weights_hidden1_hidden2  + self.hidden2_bias )
+        
+        hidden2 = np.maximum(0, hidden1 @ self.weights_hidden1_hidden2  + self.hidden2_bias )
 
 
         # output = []
@@ -83,17 +83,18 @@ class NeuralNetwork:
         fitness = 0
         steps = 0
         self.score = 0
-        for i in range(1600):
+        for i in range(2000):
             action = self.predict(obs)
             obs,reward,terminated,truncated,info = env.step(action)
             fitness += reward
             self.score += float(reward)
-            fitness += 0.3*obs[2]
+            fitness += 0.3*obs[2] # if obs[2] > 1e-5 else -10
             steps +=1
             if terminated or truncated:
+                # fitness -= 800 if terminated else 0
                 break
         if terminated and reward > -50:
-            fitness += (1600 - steps) * 0.05
+            fitness += (2000 - steps) * 0.05
         
 
         # fitness -=steps
@@ -172,7 +173,7 @@ class Neuroevolution:
         #         if np.random.random() < 0.1:
         #             net.weights_input_hidden1[i][j] += random.gauss(0,self.sigma)
         mask = np.random.random(net.weights_input_hidden1.shape)<0.1
-        noise = np.random.uniform(0,self.sigma,size = net.weights_input_hidden1.shape)
+        noise = np.random.uniform(-self.sigma,self.sigma,size = net.weights_input_hidden1.shape)
         net.weights_input_hidden1 = np.where(mask,net.weights_input_hidden1+noise, net.weights_input_hidden1)
 
         # for i in range(net.hidden2_neurons):
@@ -180,19 +181,19 @@ class Neuroevolution:
         #         if np.random.random() < 0.1:
         #             net.weights_hidden1_hidden2[i][j] += random.gauss(0,self.sigma)
         mask = np.random.random(net.weights_hidden1_hidden2.shape) < 0.1
-        noise = np.random.uniform(0, self.sigma, size=net.weights_hidden1_hidden2.shape)
+        noise = np.random.uniform(-self.sigma, self.sigma, size=net.weights_hidden1_hidden2.shape)
         net.weights_hidden1_hidden2 = np.where(mask, net.weights_hidden1_hidden2 + noise, net.weights_hidden1_hidden2)
         # for i in range(net.hidden1_neurons):
         #     if np.random.random() < 0.1:
         #         net.hidden1_bias[i]  += random.gauss(0,self.sigma)
         mask = np.random.random(net.weights_hidden2_output.shape) < 0.1
-        noise = np.random.uniform(0, self.sigma, size=net.weights_hidden2_output.shape)
+        noise = np.random.uniform(-self.sigma, self.sigma, size=net.weights_hidden2_output.shape)
         net.weights_hidden2_output = np.where(mask, net.weights_hidden2_output + noise, net.weights_hidden2_output)
         # for i in range(net.hidden2_neurons):
         #     if np.random.random() < 0.1:
         #         net.hidden2_bias[i]  += random.gauss(0,self.sigma)
         mask = np.random.random(net.hidden1_bias.shape) < 0.1
-        noise = np.random.uniform(0, self.sigma, size=net.hidden1_bias.shape)
+        noise = np.random.uniform(-self.sigma, self.sigma, size=net.hidden1_bias.shape)
         net.hidden1_bias = np.where(mask, net.hidden1_bias + noise, net.hidden1_bias)
         
         # for i in range(net.output_neurons):
@@ -200,14 +201,14 @@ class Neuroevolution:
         #         if np.random.random() < 0.1:
         #             net.weights_hidden2_output[i][j]  += random.gauss(0,self.sigma)
         mask = np.random.random(net.hidden2_bias.shape) < 0.1
-        noise = np.random.uniform(0, self.sigma, size=net.hidden2_bias.shape)
+        noise = np.random.uniform(-self.sigma, self.sigma, size=net.hidden2_bias.shape)
         net.hidden2_bias = np.where(mask, net.hidden2_bias + noise, net.hidden2_bias)
 
         # for i in range(net.output_neurons):
         #     if np.random.random() < 0.1:
         #         net.output_bias[i] += random.gauss(0,self.sigma)
         mask = np.random.random(net.output_bias.shape) < 0.1
-        noise = np.random.uniform(0, self.sigma, size=net.output_bias.shape)
+        noise = np.random.uniform(-self.sigma, self.sigma, size=net.output_bias.shape)
         net.output_bias = np.where(mask, net.output_bias + noise, net.output_bias)
 
         return net
@@ -216,21 +217,7 @@ class Neuroevolution:
         return network.full_path(self.env,seed)    
 
     def select_parent(self,weight,ranked)->NeuralNetwork:
-        temp = []
-        parent = None
-       
-        #normalizing weights
-        m = min(weight)
-        weight = [i-m+1 for i in weight]
-        for i in range(3):
-            curr = random.choices(ranked,weights = weight,k = 1)[0]
-
-            fit = curr.fitness
-            if fit> m:
-                parent = curr
-                m = fit
-        return parent
-       
+        return max(random.sample(ranked,3),key = lambda x:x.fitness)
         
     def selection(self,seed = None)->NeuralNetwork:
         
@@ -245,13 +232,15 @@ class Neuroevolution:
         weights = [i.fitness for i in ranked]
         # print(len(weights),len(self.population))
         new_pop = ranked[:5]
-        for j in range(self.population_size-5):
+        for j in range(self.population_size-15):
             parent1 = self.select_parent(weights,ranked)
             parent2 = self.select_parent(weights,ranked)
             child = self.crossover(parent1,parent2)
             # child = copy.deepcopy(self.select_parent(weights))
             child = self.mutation(child)
             new_pop.append(child)
+        for j in range(10):
+            new_pop.append(NeuralNetwork())
         self.population = new_pop[:]
         self.gen += 1
         self.sigma = max(0.05, 0.2 * 0.99 ** self.gen)
