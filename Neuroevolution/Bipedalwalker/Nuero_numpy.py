@@ -1,7 +1,7 @@
 import random, math
 import gymnasium as gym
 import numpy as np
-
+import copy
 
 
 class NeuralNetwork:
@@ -50,7 +50,7 @@ class NeuralNetwork:
         #         curr_weight_sum += inputs[j]*self.weights_input_hidden1[i][j]
         #     curr_weight_sum+=self.hidden1_bias[i]
         #     hidden1.append(np.tanh(curr_weight_sum))
-        hidden1 = np.maximum(0,inputs @ self.weights_input_hidden1 + self.hidden1_bias )
+        hidden1 = np.tanh(inputs @ self.weights_input_hidden1 + self.hidden1_bias )
 
         # hidden2 = []
         # for i in range(self.hidden2_neurons):
@@ -60,7 +60,7 @@ class NeuralNetwork:
         #     curr_weight_sum+=self.hidden2_bias[i]
         #     hidden2.append(self.tanh(curr_weight_sum))
         
-        hidden2 = np.maximum(0, hidden1 @ self.weights_hidden1_hidden2  + self.hidden2_bias )
+        hidden2 = np.tanh(hidden1 @ self.weights_hidden1_hidden2  + self.hidden2_bias )
 
 
         # output = []
@@ -83,18 +83,18 @@ class NeuralNetwork:
         fitness = 0
         steps = 0
         self.score = 0
-        for i in range(2000):
+        for i in range(1600):
             action = self.predict(obs)
             obs,reward,terminated,truncated,info = env.step(action)
             fitness += reward
             self.score += float(reward)
-            fitness += 0.3*obs[2] # if obs[2] > 1e-5 else -10
+            fitness += 0.3*obs[2] #if obs[2] > 1e-5 else -10
             steps +=1
             if terminated or truncated:
-                # fitness -= 800 if terminated else 0
+                # fitness -= 800 if (terminated and reward < -50)   else 0
                 break
         if terminated and reward > -50:
-            fitness += (2000 - steps) * 0.05
+            fitness += (1600 - steps) * 0.05
         
 
         # fitness -=steps
@@ -105,11 +105,14 @@ class NeuralNetwork:
 
     
 class Neuroevolution:
-    def __init__(self,population_size,env):
+    def __init__(self,population_size,env,population=None):
         self.population_size = population_size
-        self.population = [NeuralNetwork() for i in range(population_size)]
+        if not population:
+            self.population = [NeuralNetwork() for i in range(population_size)]
+        else:
+            self.population = population
         self.env = env
-        self.sigma = 0.2
+        self.sigma = 0.22
         self.gen = 0
     def crossover(self,parent1:NeuralNetwork,parent2:NeuralNetwork):
         new_gene = NeuralNetwork()
@@ -222,6 +225,7 @@ class Neuroevolution:
     def selection(self,seed = None)->NeuralNetwork:
         
         # print(seed)
+
         for i in self.population:
             fitness_sum = 0
             for j in seed:
@@ -233,10 +237,10 @@ class Neuroevolution:
         # print(len(weights),len(self.population))
         new_pop = ranked[:5]
         for j in range(self.population_size-15):
-            parent1 = self.select_parent(weights,ranked)
-            parent2 = self.select_parent(weights,ranked)
-            child = self.crossover(parent1,parent2)
-            # child = copy.deepcopy(self.select_parent(weights))
+            # parent1 = self.select_parent(weights,ranked)
+            # parent2 = self.select_parent(weights,ranked)
+            # child = self.crossover(parent1,parent2)
+            child = copy.deepcopy(self.select_parent(weights,ranked))
             child = self.mutation(child)
             new_pop.append(child)
         for j in range(10):
@@ -244,5 +248,5 @@ class Neuroevolution:
         self.population = new_pop[:]
         self.gen += 1
         self.sigma = max(0.05, 0.2 * 0.99 ** self.gen)
-        return ranked[0]
+        return ranked[0],ranked
     
